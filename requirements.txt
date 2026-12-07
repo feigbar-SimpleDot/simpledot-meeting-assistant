@@ -1,0 +1,18 @@
+# SimpleDot Meeting Assistant 业务服务依赖清单
+# 使用: pip install -r requirements.txt
+# 如果部署模型服务，请改用: pip install -r requirements-model.txt
+
+# ========== 业务服务核心框架 ==========
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6
+aiofiles==23.2.1
+
+# ========== 实用工具 ==========
+pydantic>=2.5.0
+python-dotenv>=1.0.0
+requests>=2.31.0
+
+# ========== Web 服务 ==========
+watchfiles>=1.0.0
+websockets>=11.0.0

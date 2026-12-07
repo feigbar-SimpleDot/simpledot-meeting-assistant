@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SimpleDot Meeting Assistant - 会议语音分离系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0;
+            color: white;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .card-title {
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title .icon {
+            font-size: 1.5em;
+        }
+
+        /* 上传区域 */
+        .upload-zone {
+            border: 3px dashed #ddd;
+            border-radius: 12px;
+            padding: 50px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #fafafa;
+        }
+
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .upload-zone .icon {
+            font-size: 4em;
+            margin-bottom: 15px;
+        }
+
+        .upload-zone p {
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .upload-zone .hint {
+            font-size: 0.85em;
+            color: #999;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* 按钮 */
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+                /* Markdown rendered content styles */
+        #summaryModalContent h1 { font-size: 1.4em; margin: 0 0 15px 0; color: #333; border-bottom: 2px solid #667eea; padding-bottom: 10px; }
+        #summaryModalContent h2 { font-size: 1.2em; margin: 20px 0 10px 0; color: #555; }
+        #summaryModalContent h3 { font-size: 1.1em; margin: 15px 0 8px 0; color: #666; }
+        #summaryModalContent p { margin: 8px 0; line-height: 1.7; }
+        #summaryModalContent table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+        #summaryModalContent th, #summaryModalContent td { border: 1px solid #ddd; padding: 8px 12px; text-align: left; }
+        #summaryModalContent th { background: #f5f5f5; font-weight: 600; }
+        #summaryModalContent ul, #summaryModalContent ol { padding-left: 25px; margin: 8px 0; }
+        #summaryModalContent li { margin: 4px 0; line-height: 1.6; }
+        #summaryModalContent blockquote { border-left: 4px solid #667eea; margin: 10px 0; padding: 8px 15px; background: #f8f9fa; color: #555; }
+        #summaryModalContent code { background: #f0f0f0; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+        #summaryModalContent hr { border: none; border-top: 1px solid #ddd; margin: 20px 0; }
+        #taskLogsModalContent {
+            max-height: 60vh;
+            overflow-y: auto;
+            background: #151821;
+            border-radius: 10px;
+            padding: 14px;
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+        #taskLogsModalContent .empty-state {
+            padding: 30px 20px;
+            color: #aab2c0;
+        }
+        .btn-warning { background: #ffc107; color: #212529; }
+        .btn-warning:hover { background: #e0a800; }
+        .btn-info { background: #17a2b8; color: white; }
+        .btn-info:hover { background: #138496; }
+.btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ee5a5a;
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.85em;
+        }
+
+        /* 进度条 */
+        .progress-container {
+            margin: 20px 0;
+            display: none;
+        }
+
+        .progress-container.active {
+            display: block;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-top: 10px;
+            color: #666;
+        }
+
+        /* 处理配置 */
+        .config-section {
+            display: none;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .config-section.active {
+            display: block;
+        }
+
+        .config-title {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .config-item {
+            margin-bottom: 15px;
+        }
+
+        .config-item label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .config-item input[type="number"] {
+            width: 100%;
+            max-width: 200px;
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .config-item input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .config-hint {
+            font-size: 0.85em;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        /* 实时日志 */
+        .log-container {
+            display: none;
+            margin-top: 20px;
+            background: #1e1e1e;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .log-container.active {
+            display: block;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #2d2d2d;
+            color: #fff;
+        }
+
+        .log-title {
+            font-weight: 500;
+        }
+
+        .log-content {
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 15px;
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        .log-line {
+            margin-bottom: 5px;
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+
+        .log-line.info {
+            background: rgba(102, 126, 234, 0.2);
+            color: #667eea;
+        }
+
+        .log-line.success {
+            background: rgba(40, 167, 69, 0.2);
+            color: #28a745;
+        }
+
+        .log-line.warning {
+            background: rgba(255, 193, 7, 0.2);
+            color: #ffc107;
+        }
+
+        .log-line.error {
+            background: rgba(220, 53, 69, 0.2);
+            color: #dc3545;
+        }
+
+        .log-line.processing {
+            background: rgba(0, 123, 255, 0.2);
+            color: #007bff;
+        }
+
+        .log-time {
+            color: #888;
+            margin-right: 10px;
+        }
+
+        /* 任务状态 */
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
+        .status-waiting {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-processing {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .status-completed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-failed {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        .status-waiting .status-dot { background: #ffc107; }
+        .status-processing .status-dot { background: #007bff; }
+        .status-completed .status-dot { background: #28a745; animation: none; }
+        .status-failed .status-dot { background: #dc3545; animation: none; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(0.9); }
+        }
+
+        /* 任务列表 */
+        .task-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            transition: background 0.2s ease;
+        }
+
+        .task-item:hover {
+            background: #fafafa;
+        }
+
+        .task-item:last-child {
+            border-bottom: none;
+        }
+
+        .task-info {
+            flex: 1;
+        }
+
+        .task-name {
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .task-time {
+            font-size: 0.85em;
+            color: #999;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+            margin-left: 15px;
+        }
+
+        /* 结果展示 */
+        .result-container {
+            display: none;
+        }
+
+        .result-container.active {
+            display: block;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .result-meta {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .speaker-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            font-weight: 500;
+            margin-right: 5px;
+        }
+
+        .conversation-item {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .conversation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .speaker-name {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .timestamp {
+            font-size: 0.85em;
+            color: #999;
+        }
+
+        .conversation-text {
+            line-height: 1.6;
+            color: #444;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .empty-state .icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        /* Toast 提示 */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 15px 25px;
+            background: #333;
+            color: white;
+            border-radius: 8px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.success { background: #28a745; }
+        .toast.error { background: #dc3545; }
+        .toast.warning { background: #ffc107; color: #333; }
+        /* Modal 对话框 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-title {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .modal-body {
+            margin-bottom: 20px;
+        }
+
+        .modal-body label {
+            display: block;
+            margin-bottom: 8px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .modal-body textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            resize: vertical;
+            min-height: 100px;
+            font-family: inherit;
+        }
+
+        .modal-body textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            header h1 { font-size: 1.8em; }
+            .card { padding: 20px; }
+            .upload-zone { padding: 30px; }
+            .task-item { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .task-actions { margin-left: 0; }
+            .result-header { flex-direction: column; gap: 15px; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎙️ SimpleDot Meeting Assistant</h1>
+            <p>多人会议语音分离与识别系统</p>
+        </header>
+
+        <!-- 上传区域 -->
+        <div class="card">
+            <h2 class="card-title"><span class="icon">📁</span> 上传会议录音</h2>
+            <div class="upload-zone" id="uploadZone">
+                <div class="icon">🎵</div>
+                <p>拖拽音频文件到此处，或 <strong>点击选择文件</strong></p>
+                <p class="hint">支持 WAV、MP3、FLAC、OGG、WEBM 格式（其他格式自动转换）</p>
+                <input type="file" id="fileInput" accept=".wav,.mp3,.flac,.ogg,.webm,.mp4,.avi,.mkv,.mov,.m4a,.aac,.wma,.aiff,.opus">
+            </div>
+
+            <!-- 上传进度 -->
+            <div class="progress-container" id="uploadProgress">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="uploadProgressFill"></div>
+                </div>
+                <p class="progress-text" id="uploadProgressText">上传中...</p>
+            </div>
+
+            <!-- 已上传文件信息 -->
+            <div id="uploadedFileInfo" style="display: none; margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div style="font-weight: 600; margin-bottom: 5px;" id="uploadedFileName"></div>
+                        <div style="font-size: 0.9em; color: #999;" id="uploadedFileSize"></div>
+                    </div>
+                    <span class="status-indicator status-waiting">
+                        <span class="status-dot"></span>
+                        待分析
+                    </span>
+                </div>
+
+                <!-- 处理配置 -->
+                <div class="config-section active">
+                    <div class="config-title">⚙️ 分析配置</div>
+                    
+                    <div class="config-item">
+                        <label for="modelType">说话人分离模型</label>
+                        <select id="modelType" style="width: 100%; max-width: 200px; padding: 10px 15px; border: 2px solid #ddd; border-radius: 8px; font-size: 1em;">
+                            <option value="speechbrain" selected>SpeechBrain (默认)</option>
+                            <option value="campplus">Cam++</option>
+                        </select>
+                        <div class="config-hint">选择使用的说话人分离模型</div>
+                    </div>
+                    
+                    <div class="config-item">
+                        <label for="numSpeakers">说话人数量</label>
+                        <input type="number" id="numSpeakers" min="1" max="10" placeholder="自动检测">
+                        <div class="config-hint">输入数字指定说话人数量（1-10），留空则自动检测</div>
+                    </div>
+
+                    <div class="config-item">
+                        <label for="meetingOverviewUpload">会议概述</label>
+                        <textarea id="meetingOverviewUpload" placeholder="例如：讨论了项目进度、下一步计划..." style="width: 100%; max-width: 300px; padding: 10px 15px; border: 2px solid #ddd; border-radius: 8px; font-size: 1em; resize: vertical; min-height: 60px;"></textarea>
+                        <div class="config-hint">提供会议背景概述（可选）</div>
+                    </div>
+                </div>
+
+                <!-- 开始分析按钮 -->
+                <div style="margin-top: 20px;">
+                    <button class="btn btn-primary" id="startProcessBtn" onclick="startAnalysis()">
+                        ▶️ 开始分析
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 实时处理进度 -->
+        <div class="card" id="processLogCard" style="display: none;">
+            <h2 class="card-title"><span class="icon">📊</span> 处理进度</h2>
+            
+            <div id="processStatus" style="margin-bottom: 20px;"></div>
+
+            <div class="progress-container active" id="processProgress">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="processProgressFill"></div>
+                </div>
+                <p class="progress-text" id="processProgressText">准备中...</p>
+            </div>
+
+            <div class="log-container active">
+                <div class="log-header">
+                    <span class="log-title">📋 实时日志</span>
+                    <button class="btn btn-sm btn-secondary" onclick="clearLog()">清空</button>
+                </div>
+                <div class="log-content" id="logContent">
+                    <div class="log-line info">
+                        <span class="log-time">--:--:--</span>
+                        等待开始...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 任务管理 -->
+        <div class="card">
+            <h2 class="card-title"><span class="icon">📋</span> 历史任务</h2>
+            <div class="task-list" id="taskList">
+                <div class="empty-state">
+                    <div class="icon">📭</div>
+                    <p>暂无历史任务</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 结果展示 -->
+        <div class="card result-container" id="resultContainer">
+            <div class="result-header">
+                <h2 class="card-title"><span class="icon">📊</span> 识别结果</h2>
+                <div class="result-meta" id="resultMeta"></div>
+            </div>
+            <div id="conversationContent"></div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+    <!-- 开始识别 Modal -->
+    <div class="modal-overlay" id="processModal">
+        <div class="modal">
+            <h3 class="modal-title">🎙️ 语音识别配置</h3>
+            <div class="modal-body">
+                <input type="hidden" id="processFileId">
+                <div class="config-item">
+                    <label for="processModelType">说话人分离模型</label>
+                    <select id="processModelType" style="width: 100%; max-width: 300px; padding: 10px 15px; border: 2px solid #ddd; border-radius: 8px; font-size: 1em;">
+                        <option value="speechbrain" selected>SpeechBrain (默认)</option>
+                        <option value="campplus">Cam++</option>
+                    </select>
+                    <div class="config-hint">选择使用的说话人分离模型</div>
+                </div>
+                <div class="config-item" style="margin-top: 15px;">
+                    <label for="processNumSpeakers">说话人数量</label>
+                    <input type="number" id="processNumSpeakers" min="1" max="10" placeholder="自动检测" style="width: 100%; max-width: 300px; padding: 10px 15px; border: 2px solid #ddd; border-radius: 8px; font-size: 1em;">
+                    <div class="config-hint">输入数字指定说话人数量（1-10），留空则自动检测</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary btn-sm" onclick="closeProcessModal()">取消</button>
+                <button class="btn btn-primary btn-sm" id="startProcessConfirmBtn" onclick="confirmStartProcess()">开始识别</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 查看会议纪要 Modal -->
+    <div class="modal-overlay" id="summaryModal">
+        <div class="modal" style="max-width: 800px;">
+            <h3 class="modal-title">📋 会议纪要</h3>
+            <div class="modal-body" id="summaryModalBody" style="max-height: 60vh; overflow-y: auto;">
+                <div id="summaryModalContent" style="white-space: pre-wrap; font-size: 0.95em; line-height: 1.6;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary btn-sm" onclick="closeSummaryModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="taskLogsModal">
+        <div class="modal" style="max-width: 900px;">
+            <h3 class="modal-title">🪵 任务日志</h3>
+            <div class="modal-body">
+                <div id="taskLogsModalContent"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary btn-sm" onclick="closeTaskLogsModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 对话框 -->
+    <div class="modal-overlay" id="meetingModal">
+        <div class="modal">
+            <h3 class="modal-title">📝 生成会议纪要</h3>
+            <div class="modal-body">
+                <label for="meetingOverview">请输入会议概要（可选）:</label>
+                <textarea id="meetingOverview" placeholder="例如：本次会议讨论了项目进度、下一步计划..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary btn-sm" onclick="closeMeetingModal()">取消</button>
+                <button class="btn btn-primary btn-sm" id="generateSummaryBtn" onclick="generateMeetingSummary()">生成</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script src="/static/app.js?v=4"></script>
+</body>
+</html>

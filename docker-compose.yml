@@ -1,0 +1,38 @@
+services:
+  simpledot-meeting-assistant-model:
+    # 此 compose 文件仅用于模型机部署独立推理服务。
+    build:
+      context: .
+      dockerfile: Dockerfile
+      cache_from:
+        - simpledot-meeting-assistant-simpledot-meeting-assistant:latest
+    container_name: simpledot-meeting-assistant-model
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./app:/app/app
+      - pip_cache:/root/.cache/pip
+      - model_cache:/app/cache
+    environment:
+      - HUGGINGFACE_TOKEN=${HUGGINGFACE_TOKEN}
+      - CUDA_VISIBLE_DEVICES=0
+      - HF_ENDPOINT=https://hf-mirror.com
+      - PYTHONPATH=/app
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    command: ["uvicorn", "app.diarization_service:app", "--host", "0.0.0.0", "--port", "8001"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  pip_cache:
+  model_cache:

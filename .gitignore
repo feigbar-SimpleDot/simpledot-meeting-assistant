@@ -1,0 +1,47 @@
+# 环境变量
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sbin/
+share/
+tox/
+.venv
+venv/
+ENV/
+
+# Docker
+.pip_cache/
+.cache/
+
+# 本地文件
+audio/*
+output/*
+cache/*
+!audio/.gitkeep
+!output/.gitkeep
+!cache/.gitkeep
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
